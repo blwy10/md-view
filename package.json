@@ -1,18 +1,37 @@
 {
   "name": "md-view",
   "version": "1.0.0",
-  "description": "",
+  "description": "A simple Markdown viewer for macOS",
   "main": "main.js",
-  "scripts": {
-    "start": "electron .",
-    "postinstall": "node scripts/patch-plist.js"
-  },
-  "keywords": [],
-  "author": "",
+  "author": "benlau",
   "license": "ISC",
   "type": "commonjs",
+  "scripts": {
+    "start": "electron .",
+    "postinstall": "node scripts/patch-plist.js",
+    "build": "electron-builder --mac"
+  },
+  "build": {
+    "appId": "com.benlau.md-view",
+    "productName": "MD View",
+    "mac": {
+      "category": "public.app-category.productivity",
+      "target": [
+        { "target": "dir", "arch": ["arm64", "x64"] }
+      ]
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer.js",
+      "index.html",
+      "styles.css",
+      "node_modules/**"
+    ]
+  },
   "devDependencies": {
-    "electron": "^41.2.0"
+    "electron": "^41.2.0",
+    "electron-builder": "^26.0.12"
   },
   "dependencies": {
     "marked": "^18.0.0"

@@ -26,7 +26,12 @@ function saveState(patch) {
 
 function addRecentFile(filePath) {
   const state = loadState();
-  state.recentFiles = [filePath, ...state.recentFiles.filter((f) => f !== filePath)].slice(0, MAX_RECENT);
+  const existing = state.recentFiles.find((f) => (typeof f === 'string' ? f : f.filePath) === filePath);
+  const newEntry = existing && typeof existing === 'object' ? { ...existing } : { filePath };
+  state.recentFiles = [
+    newEntry,
+    ...state.recentFiles.filter((f) => (typeof f === 'string' ? f : f.filePath) !== filePath),
+  ].slice(0, MAX_RECENT);
   saveState({ recentFiles: state.recentFiles });
   buildMenu();
 }
@@ -244,7 +249,13 @@ function renderMarkdown(filePath) {
     return originalImage({ href, title, text });
   };
 
-  return marked.parse(content, { renderer, gfm: true, breaks: false });
+  let html = marked.parse(content, { renderer, gfm: true, breaks: false });
+
+  // Remove <hr> immediately before h1/h2 headings to avoid double horizontal
+  // rules — these headings already have a border-bottom in CSS.
+  html = html.replace(/<hr>\n(<h[12][\s>])/g, '$1');
+
+  return html;
 }
 
 function loadMarkdownFile(win, filePath) {
@@ -307,11 +318,14 @@ function buildMenu() {
 
   const recentSubmenu = state.recentFiles.length > 0
     ? [
-        ...state.recentFiles.map((filePath) => ({
-          label: path.basename(filePath),
-          toolTip: filePath,
-          click: () => openFileInWindow(filePath),
-        })),
+        ...state.recentFiles.map((entry) => {
+          const fp = typeof entry === 'string' ? entry : entry.filePath;
+          return {
+            label: path.basename(fp),
+            toolTip: fp,
+            click: () => openFileInWindow(fp),
+          };
+        }),
         { type: 'separator' },
         {
           label: 'Clear Recent',
